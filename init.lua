@@ -93,6 +93,9 @@ vim.g.maplocalleader = ' '
 -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.g.have_nerd_font = false
 
+vim.opt.conceallevel = 2
+vim.opt.concealcursor = ''
+
 -- [[ Setting options ]]
 -- See `:help vim.opt`
 -- NOTE: You can change these options as you wish!
@@ -158,8 +161,8 @@ vim.opt.cursorline = true
 -- Minimal number of screen lines to keep above and below the cursor.
 vim.opt.scrolloff = 8
 
-vim.opt.tabstop = 2 -- Nombre de colonnes qu'un caractère de tabulation représente
-vim.opt.shiftwidth = 2 -- Nombre de colonnes pour chaque niveau d'indentation
+vim.opt.tabstop = 2      -- Nombre de colonnes qu'un caractère de tabulation représente
+vim.opt.shiftwidth = 2   -- Nombre de colonnes pour chaque niveau d'indentation
 vim.opt.expandtab = true -- Convertit les tabs en espaces
 vim.opt.laststatus = 3
 
@@ -177,8 +180,12 @@ vim.keymap.set('n', '<C-u>', '<C-u>zz')
 vim.keymap.set('n', '<C>-', '<C-o>')
 vim.keymap.set('n', '<C-->', '<C-o>')
 
+vim.keymap.set('n', '<C-j>', ':cnext<CR>', { desc = 'Next Quickfix item', silent = true })
+vim.keymap.set('n', '<C-k>', ':cprev<CR>', { desc = 'Previous Quickfix item', silent = true })
+
 -- window
 vim.keymap.set('n', '<C-w>m', '<C-w>|<C-w>_', { noremap = true, silent = true })
+vim.keymap.set('n', '<C-w><CR>', '<C-w>j<C-w>c', { noremap = true, silent = true })
 -- vim.keymap.set('n', '<C-w>m', '<C-w>|<C-w>_', { noremap = true, silent = true })
 
 -- Clear highlights on search when pressing <Esc> in normal mode
@@ -197,6 +204,7 @@ vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagn
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
 
 vim.keymap.set('n', '<leader>pe', ':Oil<CR>', { silent = true })
+
 vim.keymap.set('n', '<leader>pr', function()
   local cwd = vim.fn.getcwd(-1, -1)
   vim.cmd('Oil ' .. cwd)
@@ -205,9 +213,6 @@ end, { silent = true, desc = 'Open Oil with the original working directory' })
 -- Unmap tab navigation
 vim.keymap.set('', 'gt', '<nop>')
 vim.keymap.set('', 'gT', '<nop>')
-
--- [[ Basic Autocommands ]]
---  See `:help lua-guide-autocommands`
 
 -- Highlight when yanking (copying) text
 vim.api.nvim_create_autocmd('TextYankPost', {
@@ -287,7 +292,7 @@ require('lazy').setup({
   -- Then, because we use the `opts` key (recommended), the configuration runs
   -- after the plugin has been loaded as `require(MODULE).setup(opts)`.
 
-  { -- Useful plugin to show you pending keybinds.
+  {                     -- Useful plugin to show you pending keybinds.
     'folke/which-key.nvim',
     event = 'VimEnter', -- Sets the loading event to 'VimEnter'
     opts = {
@@ -330,11 +335,10 @@ require('lazy').setup({
 
       -- Document existing key chains
       spec = {
-        { '<leader>c', group = '[C]ode', mode = { 'n', 'x' } },
+        { '<leader>c', group = '[C]ode',     mode = { 'n', 'x' } },
         { '<leader>d', group = '[D]ocument' },
         { '<leader>r', group = '[R]ename' },
         { '<leader>s', group = '[S]earch' },
-        { '<leader>w', group = '[W]orkspace' },
         { '<leader>t', group = '[T]oggle' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } },
       },
@@ -370,26 +374,54 @@ require('lazy').setup({
       { 'nvim-telescope/telescope-ui-select.nvim' },
 
       -- Useful for getting pretty icons, but requires a Nerd Font.
-      { 'nvim-tree/nvim-web-devicons', enabled = vim.g.have_nerd_font },
+      { 'nvim-tree/nvim-web-devicons',            enabled = vim.g.have_nerd_font },
     },
     config = function()
+      local actions = require 'telescope.actions'
+      local action_state = require 'telescope.actions.state'
+
+      -- vim.keymap.set('i', '<C-q>', function()
+      -- end, { noremap = true, silent = true })
+
       -- [[ Configure Telescope ]]
       -- See `:help telescope` and `:help telescope.setup()`
-      require('telescope').setup {
+      local telescope = require 'telescope'
+      telescope.setup {
         -- You can put your default mappings / updates / etc. in here
         --  All the info you're looking for is in `:help telescope.setup()`
 
-        mappings = {
-          -- x = {
-          --   ['<CR>'] = 'select_vertical',
-          -- },
-          n = {
-            -- ["<C-h>"] = ""
+        defaults = {
+
+          mappings = {
+            i = {
+              ['<C-q>'] = function(prompt_bufnr)
+                actions.send_to_qflist(prompt_bufnr)
+                actions.open_qflist(prompt_bufnr)
+                vim.cmd 'wincmd k'
+              end,
+              ['<C-w>'] = function(prompt_bufnr)
+                actions.send_selected_to_qflist(prompt_bufnr)
+                actions.open_qflist(prompt_bufnr)
+                vim.cmd 'wincmd k'
+              end,
+            },
+            n = {
+              ['<C-q>'] = function(prompt_bufnr)
+                actions.send_to_qflist(prompt_bufnr)
+                actions.open_qflist(prompt_bufnr)
+                vim.cmd 'wincmd k'
+              end,
+              ['<C-w>'] = function(prompt_bufnr)
+                actions.send_selected_to_qflist(prompt_bufnr)
+                actions.open_qflist(prompt_bufnr)
+                vim.cmd 'wincmd k'
+              end,
+            },
           },
-        },
-        extensions = {
-          ['ui-select'] = {
-            require('telescope.themes').get_dropdown(),
+          extensions = {
+            ['ui-select'] = {
+              require('telescope.themes').get_dropdown(),
+            },
           },
         },
       }
@@ -404,8 +436,15 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>sk', builtin.keymaps, { desc = '[S]earch [K]eymaps' })
       vim.keymap.set('n', '<C-p>', builtin.find_files, { desc = '[S]earch [F]iles' })
       vim.keymap.set('n', '<leader>ss', builtin.builtin, { desc = '[S]earch [S]elect Telescope' })
+
       vim.keymap.set('n', '<leader>sw', builtin.grep_string, { desc = '[S]earch current [W]ord' })
-      vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' }) -- basicaly cmd-f
+      -- vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' }) -- basicaly cmd-f
+      vim.keymap.set('n', '<leader>sg', function()
+        builtin.live_grep(require('telescope.themes').get_dropdown {
+          previewer = true,
+        })
+      end, { desc = '[S]earch by [G]rep' }) -- basicaly cmd-f
+
       vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
       -- vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
       -- vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
@@ -440,22 +479,22 @@ require('lazy').setup({
       },
     },
   },
-  { 'Bilal2453/luvit-meta', lazy = true },
+  { 'Bilal2453/luvit-meta',     lazy = true },
   {
     -- Main LSP Configuration
     'neovim/nvim-lspconfig',
     dependencies = {
       -- Automatically install LSPs and related tools to stdpath for Neovim
-      { 'williamboman/mason.nvim', config = true }, -- NOTE: Must be loaded before dependants
-      'williamboman/mason-lspconfig.nvim',
+      {
+        'mason-org/mason.nvim',
+        opts = {},
+      },
+
+      'mason-org/mason-lspconfig.nvim',
       'WhoIsSethDaniel/mason-tool-installer.nvim',
 
       -- Useful status updates for LSP.
-      -- NOTE: `opts = {}` is the same as calling `require('fidget').setup({})`
       { 'j-hui/fidget.nvim', opts = {} },
-
-      -- Allows extra capabilities provided by nvim-cmp
-      'hrsh7th/cmp-nvim-lsp',
     },
     config = function()
       vim.api.nvim_create_autocmd('LspAttach', {
@@ -489,7 +528,7 @@ require('lazy').setup({
 
           -- Fuzzy find all the symbols in your current workspace.
           --  Similar to document symbols, except searches over your entire project.
-          map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols')
+          -- map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols')
 
           map('<C-q>gb', require('telescope.builtin').git_branches, '[G]orkspace [B]ranches')
           map('<C-q>gc', require('telescope.builtin').git_commits, '[G]it [C]ommit')
@@ -551,59 +590,7 @@ require('lazy').setup({
         end,
       })
 
-      -- LSP servers and clients are able to communicate to each other what features they support.
-      --  By default, Neovim doesn't support everything that is in the LSP specification.
-      --  When you add nvim-cmp, luasnip, etc. Neovim now has *more* capabilities.
-      --  So, we create new capabilities with nvim cmp, and then broadcast that to the servers.
-      local capabilities = vim.lsp.protocol.make_client_capabilities()
-      capabilities = vim.tbl_deep_extend('force', capabilities, require('cmp_nvim_lsp').default_capabilities())
-
-      -- Enable the following language servers
-      --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
-      --
-      --  Add any additional override configuration in the following tables. Available keys are:
-      --  - cmd (table): Override the default command used to start the server
-      --  - filetypes (table): Override the default list of associated filetypes for the server
-      --  - capabilities (table): Override fields in capabilities. Can be used to disable certain LSP features.
-      --  - settings (table): Override the default settings passed when initializing the server.
-      --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
       local servers = {
-
-        volar = {
-          init_options = {
-            vue = {
-              hybridMode = false,
-            },
-          },
-          settings = {
-            typescript = {
-              inlayHints = {
-                enumMemberValues = {
-                  enabled = true,
-                },
-                functionLikeReturnTypes = {
-                  enabled = true,
-                },
-                propertyDeclarationTypes = {
-                  enabled = true,
-                },
-                parameterTypes = {
-                  enabled = true,
-                  suppressWhenArgumentMatchesName = true,
-                },
-                variableTypes = {
-                  enabled = true,
-                },
-              },
-            },
-          },
-        },
-
-        -- Some languages (like typescript) have entire language plugins that can be useful:
-        --    https://github.com/pmizio/typescript-tools.nvim
-        --
-        -- But for many setups, the LSP (`ts_ls`) will work just fine
-        -- ts_ls = {
         ts_ls = {
           init_options = {
             plugins = {
@@ -611,9 +598,11 @@ require('lazy').setup({
                 name = '@vue/typescript-plugin',
                 location = '/Users/namhai/.nvm/versions/node/v22.2.0/lib/node_modules/@vue/language-server',
                 languages = { 'vue' },
+                configNamespace = 'typescript',
               },
             },
           },
+          filetypes = { 'typescript', 'javascript', 'javascriptreact', 'typescriptreact', 'vue' },
           settings = {
             typescript = {
               inlayHints = {
@@ -633,7 +622,6 @@ require('lazy').setup({
         html = {},
         cssls = {},
         eslint_d = {},
-
         lua_ls = {
           -- cmd = { ... },
           -- filetypes = { ... },
@@ -650,35 +638,64 @@ require('lazy').setup({
         },
       }
 
-      -- Ensure the servers and tools above are installed
-      --  To check the current status of installed tools and/or manually install
-      --  other tools, you can run
+      local vue_ls_config = {
+        on_init = function(client)
+          client.handlers['tsserver/request'] = function(_, result, context)
+            local ts_clients = vim.lsp.get_clients({ bufnr = context.bufnr, name = 'ts_ls' })
+            local vtsls_clients = vim.lsp.get_clients({ bufnr = context.bufnr, name = 'vtsls' })
+            local clients = {}
+
+            vim.list_extend(clients, ts_clients)
+            vim.list_extend(clients, vtsls_clients)
+
+            if #clients == 0 then
+              vim.notify('Could not find `vtsls` or `ts_ls` lsp client, `vue_ls` would not work without it.',
+                vim.log.levels.ERROR)
+              return
+            end
+            local ts_client = clients[1]
+
+            local param = unpack(result)
+            local id, command, payload = unpack(param)
+            ts_client:exec_cmd({
+              title = 'vue_request_forward', -- You can give title anything as it's used to represent a command in the UI, `:h Client:exec_cmd`
+              command = 'typescript.tsserverRequest',
+              arguments = {
+                command,
+                payload,
+              },
+            }, { bufnr = context.bufnr }, function(_, r)
+              local response = r and r.body
+              -- TODO: handle error or response nil here, e.g. logging
+              -- NOTE: Do NOT return if there's an error or no response, just return nil back to the vue_ls to prevent memory leak
+              local response_data = { { id, response } }
+
+              ---@diagnostic disable-next-line: param-type-mismatch
+              client:notify('tsserver/response', response_data)
+            end)
+          end
+        end,
+      }
+
+      vim.lsp.config('vue_ls', vue_ls_config)
+      --
+      -- To check the current status of installed tools and/or manually install
+      -- other tools, you can run
       --    :Mason
       --
-      --  You can press `g?` for help in this menu.
-      require('mason').setup()
-
-      -- You can add other tools here that you want Mason to install
-      -- for you, so that they are available from within Neovim.
+      -- You can press `g?` for help in this menu.
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
-        'stylua', -- Used to format Lua code
+        -- You can add other tools here that you want Mason to install
       })
+
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
-      ---@diagnostic disable-next-line: missing-fields
-      require('mason-lspconfig').setup {
-        handlers = {
-          function(server_name)
-            local server = servers[server_name] or {}
-            -- This handles overriding only values explicitly passed
-            -- by the server configuration above. Useful when disabling
-            -- certain features of an LSP (for example, turning off formatting for ts_ls)
-            server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-            require('lspconfig')[server_name].setup(server)
-          end,
-        },
-      }
+      for name, server in pairs(servers) do
+        vim.lsp.config(name, server)
+        vim.lsp.enable(name)
+      end
+      vim.lsp.enable({ "vue_ls", "ts_ls" })
     end,
   },
   { -- Autoformat
@@ -836,6 +853,8 @@ require('lazy').setup({
           { name = 'path' },
         },
       }
+
+      require('luasnip.loaders.from_vscode').lazy_load { path = { './snippets/typescript.json' } }
     end,
   },
   {
@@ -884,9 +903,9 @@ require('lazy').setup({
     config = function()
       require('mini.comment').setup {
         mappings = {
-          comment_visual = 'å',
-          comment_line = 'å',
-          textobject = 'å',
+          comment_visual = '<M-a>',
+          comment_line = '<M-a>',
+          textobject = '<M-a>',
         },
       }
     end,
@@ -1064,7 +1083,7 @@ require('lazy').setup({
           ['l'] = 'actions.select',
           ['<C-v>'] = { 'actions.select', opts = { vertical = true } },
           ['<C-h>'] = { 'actions.select', opts = { vertical = true } },
-          ['<C-p>'] = 'actions.preview',
+          ['<leader>pp'] = 'actions.preview',
           ['<C-l>'] = 'actions.refresh',
           ['-'] = { 'actions.parent', mode = 'n' },
           ['h'] = { 'actions.parent', mode = 'n' },
@@ -1083,6 +1102,91 @@ require('lazy').setup({
       }
     end,
   },
+  -- OR: lazy-load on keystroke
+  -- lazy.nvim
+  -- {
+  --   'chrisgrieser/nvim-spider',
+  --   keys = {
+  --     {
+  --       '<leader>w',
+  --       "<cmd>lua require('spider').motion('w')<CR>",
+  --       mode = { 'n', 'o', 'x' },
+  --     },
+  --     {
+  --       '<leader>e',
+  --       "<cmd>lua require('spider').motion('e')<CR>",
+  --       mode = { 'n', 'o', 'x' },
+  --     },
+  --     {
+  --       '<leader>b',
+  --       "<cmd>lua require('spider').motion('b')<CR>",
+  --       mode = { 'n', 'o', 'x' },
+  --     },
+  --     -- ...
+  --   },
+  -- },
+  {
+    'epwalsh/obsidian.nvim',
+    version = '*',
+    lazy = true,
+    ft = 'markdown',
+    dependencies = {
+      'nvim-lua/plenary.nvim',
+    },
+    keys = {
+      { '<leader>bl', '<cmd>ObsidianBacklinks<cr>', desc = 'Obsidian Backlinks' },
+      { '<leader>os', '<cmd>ObsidianSearch<cr>',    desc = 'Search Obsidian Notes' },
+    },
+    opts = {
+      workspaces = {
+        {
+          name = 'Brain',
+          path = '~/Documents/Brain',
+        },
+      },
+      daily_notes = {
+        -- Optional, if you keep daily notes in a separate directory.
+        folder = (function()
+          local months = {
+            'Janvier',
+            'Février',
+            'Mars',
+            'Avril',
+            'Mai',
+            'Juin',
+            'Juillet',
+            'Août',
+            'Septembre',
+            'Octobre',
+            'Novembre',
+            'Décembre',
+          }
+          local month_index = tonumber(os.date '%m')
+          local year = os.date '%Y'
+          -- Returns: Season 2026/02-Février/
+          return string.format('Season %s/%02d-%s/', year, month_index, months[month_index])
+        end)(),
+        date_format = '%Y-%m-%d',
+        template = nil,
+      },
+      ui = {
+        enable = true,
+      },
+
+      -- Optional, customize how note IDs are generated given an optional title.
+      ---@param title string|?
+      ---@return string
+      note_id_func = function(title)
+        -- Create note IDs in a Zettelkasten format with a timestamp and a suffix.
+        -- In this case a note with the title 'My new note' will be given an ID that looks
+        -- like '1657296016-my-new-note', and therefore the file name '1657296016-my-new-note.md'
+        local prefix = ''
+        prefix = title:gsub(' ', '-'):gsub('[^A-Za-z0-9-]', ''):lower()
+        return prefix .. '-' .. tostring(os.time())
+      end,
+    },
+  },
+
   -- Lua
   -- {
   --   'folke/zen-mode.nvim',

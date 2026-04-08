@@ -1,0 +1,9 @@
+{
+    "Eslint ignore": {
+        "prefix": "eslint",
+        "body": [
+          "// eslint-disable-next-line "
+        ],
+        "description": "Eslint ignore"
+    },
+}
