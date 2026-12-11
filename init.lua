@@ -555,7 +555,7 @@ require('lazy').setup({
           --
           -- When you move your cursor, the highlights will be cleared (the second autocommand).
           local client = vim.lsp.get_client_by_id(event.data.client_id)
-          if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight) then
+          if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
             local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
             vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
               buffer = event.buf,
@@ -582,7 +582,7 @@ require('lazy').setup({
           -- code, if the language server you are using supports them
           --
           -- This may be unwanted, since they displace some of your code
-          if client and client.supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
+          if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf) then
             map('<leader>th', function()
               vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
             end, '[T]oggle Inlay [H]ints')
@@ -985,14 +985,16 @@ require('lazy').setup({
     end,
   },
   { -- Highlight, edit, and navigate code
+    -- Branche `main` (réécriture pour nvim >= 0.12) : plus de module `configs`.
+    -- Le plugin installe les parsers et fournit les queries ; la coloration est faite par
+    -- nvim lui-même (vim.treesitter.start), activée dans l'autocmd FileType ci-dessous.
+    -- Prérequis : tree-sitter-cli >= 0.26.1 (pas via npm) et un compilateur C.
     'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false, -- ne supporte pas le lazy-loading
     build = ':TSUpdate',
-    main = 'nvim-treesitter.configs', -- Sets main module to use for opts
-    -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
 
     dependencies = {
-      -- extra textobjects
-      'nvim-treesitter/nvim-treesitter-textobjects',
       -- commenting for vue SFCs
       {
         'JoosepAlviste/nvim-ts-context-commentstring',
@@ -1012,25 +1014,40 @@ require('lazy').setup({
       },
     },
 
-    opts = {
-      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'vue' },
-      -- Autoinstall languages that are not installed
-      auto_install = true,
-      highlight = {
-        enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'ruby' },
-      },
-      indent = { enable = true, disable = { 'ruby' } },
-    },
-    -- There are additional nvim-treesitter modules that you can use to interact
-    -- with nvim-treesitter. You should go explore a few and see what interests you:
-    --
-    --    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
-    --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
-    --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
+    config = function()
+      local ts = require 'nvim-treesitter'
+
+      -- Équivalent de l'ancien `ensure_installed` (asynchrone, ne fait rien si déjà installé)
+      ts.install { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'vue' }
+
+      -- Active la coloration + l'indentation treesitter sur un buffer
+      local function start(buf, lang)
+        if not pcall(vim.treesitter.start, buf, lang) then
+          return false
+        end
+        vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        return true
+      end
+
+      -- Équivalent de l'ancien `highlight = { enable = true }`, `indent` et `auto_install`
+      vim.api.nvim_create_autocmd('FileType', {
+        group = vim.api.nvim_create_augroup('treesitter-start', { clear = true }),
+        callback = function(args)
+          local lang = vim.treesitter.language.get_lang(args.match)
+          if not lang or start(args.buf, lang) then
+            return
+          end
+          -- Parser absent : on l'installe s'il existe, puis on active
+          if vim.tbl_contains(ts.get_available(), lang) then
+            ts.install(lang):await(function()
+              if vim.api.nvim_buf_is_valid(args.buf) then
+                start(args.buf, lang)
+              end
+            end)
+          end
+        end,
+      })
+    end,
   },
   -- {
   --   'ThePrimeagen/harpoon',
