@@ -1,6 +1,6 @@
 {
     "Eslint ignore": {
-        "prefix": "eslint",
+        "prefix": "test",
         "body": [
           "// eslint-disable-next-line "
         ],

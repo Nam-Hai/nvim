@@ -596,7 +596,7 @@ require('lazy').setup({
             plugins = {
               {
                 name = '@vue/typescript-plugin',
-                location = '/Users/namhai/.nvm/versions/node/v22.2.0/lib/node_modules/@vue/language-server',
+                location = vim.fn.stdpath('data') .. '/mason/packages/vue-language-server/node_modules/@vue/language-server',
                 languages = { 'vue' },
                 configNamespace = 'typescript',
               },
@@ -620,7 +620,18 @@ require('lazy').setup({
         },
 
         html = {},
-        cssls = {},
+        stylelint = {
+        },
+        tailwindcss = {
+          -- experimental = {
+          --   classRegex = {
+          --     -- Allows autocomplete inside specific custom functions/variables
+          --     { "cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*)\"['`]" },
+          --   },
+          -- },
+        },
+        cssls = {
+        },
         eslint_d = {},
         lua_ls = {
           -- cmd = { ... },
@@ -698,6 +709,17 @@ require('lazy').setup({
       vim.lsp.enable({ "vue_ls", "ts_ls" })
     end,
   },
+  -- {
+  --   "luckasRanarison/tailwind-tools.nvim",
+  --   name = "tailwind-tools",
+  --   build = ":UpdateRemotePlugins",
+  --   dependencies = {
+  --     "nvim-treesitter/nvim-treesitter",
+  --     "nvim-telescope/telescope.nvim", -- optional
+  --     "neovim/nvim-lspconfig",         -- optional
+  --   },
+  --   opts = {}                          -- your configuration
+  -- },
   { -- Autoformat
     'stevearc/conform.nvim',
     event = { 'BufWritePre' },
@@ -719,25 +741,33 @@ require('lazy').setup({
         -- Disable "format_on_save lsp_fallback" for languages that don't
         -- have a well standardized coding style. You can add additional
         -- languages here or re-enable it for the disabled ones.
-        local disable_filetypes = { c = true, cpp = true }
-        local lsp_format_opt
-        if disable_filetypes[vim.bo[bufnr].filetype] then
-          lsp_format_opt = 'never'
-        else
-          lsp_format_opt = 'fallback'
-        end
+
         return {
-          timeout_ms = 500,
-          lsp_format = lsp_format_opt,
+          lsp_format = "first",
         }
+
+        -- local disable_filetypes = { c = true, cpp = true }
+        -- local lsp_format_opt
+        -- if disable_filetypes[vim.bo[bufnr].filetype] then
+        --   lsp_format_opt = 'never'
+        -- else
+        --   lsp_format_opt = 'fallback'
+        -- end
+        -- return {
+        --   timeout_ms = 500,
+        --   -- lsp_format_opt = 'fallback'
+        --   lsp_format = lsp_format_opt,
+        -- }
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
+        css = { "stylelint" },
+        scss = { "stylelint" },
         -- Conform can also run multiple formatters sequentially
         -- python = { "isort", "black" },
         --
         -- You can use 'stop_after_first' to run the first available formatter from the list
-        -- javascript = { "prettierd", "prettier", stop_after_first = true },
+        javascript = { "prettier" },
       },
     },
   },
@@ -761,16 +791,17 @@ require('lazy').setup({
           -- `friendly-snippets` contains a variety of premade snippets.
           --    See the README about individual language/framework/plugin snippets:
           --    https://github.com/rafamadriz/friendly-snippets
-          {
-            'rafamadriz/friendly-snippets',
-            config = function()
-              require('luasnip.loaders.from_vscode').lazy_load()
-            end,
-          },
+          -- {
+          --   'rafamadriz/friendly-snippets',
+          --   config = function()
+          --     require('luasnip.loaders.from_vscode').lazy_load()
+          --     -- require('luasnip.loaders.from_vscode').lazy_load { path = { './snippets' } }
+          --   end,
+          -- },
         },
       },
       'saadparwaiz1/cmp_luasnip',
-
+      'rafamadriz/friendly-snippets',
       -- Adds other completion capabilities.
       --  nvim-cmp does not ship with all sources by default. They are split
       --  into multiple repos for maintenance purposes.
@@ -782,6 +813,11 @@ require('lazy').setup({
       local cmp = require 'cmp'
       local luasnip = require 'luasnip'
       luasnip.config.setup {}
+
+
+      require('luasnip.loaders.from_vscode').lazy_load()
+      -- for custom snippets
+      require('luasnip.loaders.from_vscode').lazy_load({ paths = { './snippets' } })
 
       cmp.setup {
         snippet = {
@@ -839,9 +875,11 @@ require('lazy').setup({
             end
           end, { 'i', 's' }),
 
+
           -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
           --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
         },
+
         sources = {
           {
             name = 'lazydev',
@@ -853,8 +891,6 @@ require('lazy').setup({
           { name = 'path' },
         },
       }
-
-      require('luasnip.loaders.from_vscode').lazy_load { path = { './snippets/typescript.json' } }
     end,
   },
   {
@@ -1064,6 +1100,14 @@ require('lazy').setup({
     end,
   },
   {
+    "tpope/vim-fugitive",
+    cmd = { "Git", "Gdiffsplit", "Gread", "Gwrite", "Ggrep", "GMove", "GDelete" },
+    keys = {
+      { "<leader>gs", "<cmd>Git<cr>",        desc = "Git status (Fugitive)" },
+      { "<leader>gd", "<cmd>Gdiffsplit<cr>", desc = "Git diff split" },
+    },
+  },
+  {
     'stevearc/oil.nvim',
     ---@module 'oil'
     ---@type oil.SetupOpts
@@ -1125,6 +1169,9 @@ require('lazy').setup({
   --     -- ...
   --   },
   -- },
+  {
+    "github/copilot.vim",
+  },
   {
     'epwalsh/obsidian.nvim',
     version = '*',
