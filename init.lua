@@ -1175,6 +1175,8 @@ require('lazy').setup({
   {
     'epwalsh/obsidian.nvim',
     version = '*',
+    -- Seulement sur les machines qui ont le vault (pas sur le serveur)
+    cond = vim.fn.isdirectory(vim.fn.expand '~/Documents/Brain') == 1,
     lazy = true,
     ft = 'markdown',
     dependencies = {
